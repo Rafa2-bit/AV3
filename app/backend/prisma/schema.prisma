@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Funcionario {
+  id        String    @id @default(cuid())
+  nome      String
+  telefone  String
+  endereco  String
+  nivel     String    // administrador | engenheiro | operador
+  login     String    @unique
+  senhaHash String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  etapasResponsavel EtapaResponsavel[]
+}
+
+model Aeronave {
+  id          String   @id
+  modelo      String
+  tipo        String   // COMERCIAL | MILITAR | EXECUTIVA | DEFESA
+  status      String   @default("Pendente")
+  capacidade  Int
+  alcance     Int
+  cliente     String
+  dataEntrega String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  pecas   Peca[]
+  etapas  Etapa[]
+  testes  Teste[]
+}
+
+model Peca {
+  id         String   @id @default(cuid())
+  nome       String
+  tipo       String   // Nacional | Importada
+  fornecedor String
+  status     String   @default("Em produção")
+  aeronaveId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  aeronave Aeronave @relation(fields: [aeronaveId], references: [id], onDelete: Cascade)
+}
+
+model Etapa {
+  id         String   @id @default(cuid())
+  nome       String
+  prazo      String
+  status     String   @default("Pendente")
+  ordem      Int
+  aeronaveId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  aeronave     Aeronave           @relation(fields: [aeronaveId], references: [id], onDelete: Cascade)
+  responsaveis EtapaResponsavel[]
+}
+
+model EtapaResponsavel {
+  etapaId       String
+  funcionarioId String
+
+  etapa       Etapa       @relation(fields: [etapaId], references: [id], onDelete: Cascade)
+  funcionario Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  @@id([etapaId, funcionarioId])
+}
+
+model Teste {
+  id         String   @id @default(cuid())
+  tipo       String
+  resultado  String
+  aeronaveId String
+  createdAt  DateTime @default(now())
+
+  aeronave Aeronave @relation(fields: [aeronaveId], references: [id], onDelete: Cascade)
+}
